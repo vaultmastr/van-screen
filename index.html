@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Van screen</title>
+<style>
+:root{--bg:#101318;--sf:#1a1f27;--ln:#2c3440;--tx:#eef2f7;--tx2:#b9c2cf;--ac:#2563eb;--onac:#fff;--er:#ff6b6b;--lcd1:#1d4fe0;--lcd2:#1640c0;--lcdt:#e9f0ff}
+@media (prefers-color-scheme:light){:root{--bg:#eef1f5;--sf:#fff;--ln:#d5dbe3;--tx:#11161d;--tx2:#4a5563;--ac:#1f5fe0;--onac:#fff;--er:#b3261e}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:28px;margin:0 0 4px}
+p{margin:0 0 16px;color:var(--tx2)}
+.lcd{background:linear-gradient(180deg,var(--lcd1),var(--lcd2));border:10px solid #0b0d10;border-radius:10px;padding:12px 8px;box-shadow:inset 0 0 22px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35)}
+.lcd input{display:block;width:100%;border:0;border-bottom:1px dashed rgba(233,240,255,.28);background:transparent;color:var(--lcdt);font:700 clamp(16px,5.4vw,24px)/1.6 "Courier New",ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.02em;text-shadow:0 0 5px rgba(200,220,255,.6);padding:2px 0;outline:none;caret-color:#fff}
+.ln{display:flex;align-items:center;gap:6px;border-bottom:1px dashed rgba(233,240,255,.28)}.ln:last-child{border-bottom:0}.ln input{border-bottom:0!important}.c{flex:none;width:44px;text-align:right;color:#cdd9ff;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif}.c.full{color:#fff;font-weight:800}
+.lim{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:0 0 16px;font-size:15px}
+.lcd input:focus{background:rgba(255,255,255,.08);border-radius:4px}
+.lcd input::placeholder{color:rgba(233,240,255,.45);text-shadow:none;font-weight:400}
+.cnt{display:flex;justify-content:space-between;color:var(--tx2);font-size:14px;margin:8px 2px 16px}
+.row{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+button{min-height:52px;border-radius:10px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.go{background:var(--ac);color:var(--onac);border:0}
+.go:disabled{opacity:1;background:var(--ln);color:var(--tx2);cursor:default}
+.clr{background:var(--sf);color:var(--tx);border:1px solid var(--ln)}
+#st{min-height:24px;margin-top:16px;font-weight:600}
+#st.bad{color:var(--er)}
+.now{margin-top:24px;padding:16px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;color:var(--tx2);font-size:14px}
+.now b{color:var(--tx)}
+</style>
+</head>
+<body>
+<main>
+<h1>Van screen</h1>
+<p>Type on the blue screen below, then tap Send. It shows on the van within about 30 seconds.</p>
+<div class="lim"><b>4 lines</b> · <b>20 characters</b> per line (letters, numbers, spaces and simple symbols)</div>
+<div class="lcd" id="lcd">
+  <div class="ln"><input maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Line 1" placeholder="Line 1"><span class="c">0/20</span></div>
+  <div class="ln"><input maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Line 2" placeholder="Line 2"><span class="c">0/20</span></div>
+  <div class="ln"><input maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Line 3" placeholder="Line 3"><span class="c">0/20</span></div>
+  <div class="ln"><input maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Line 4" placeholder="Line 4"><span class="c">0/20</span></div>
+</div>
+<div class="cnt"><span>Enter = next line</span><span id="left"></span></div>
+<div class="row"><button class="clr" id="clr" type="button">Clear</button><button class="go" id="go" type="button">Send to the van</button></div>
+<div id="st" role="status" aria-live="polite"></div>
+<div class="now" id="now" hidden></div>
+</main>
+<script>
+(function(){
+  var T=(location.hash||'').replace(/^#/,'').replace(/[^A-Za-z0-9_-]/g,'');
+  var I=[].slice.call(document.querySelectorAll('#lcd input')), go=document.getElementById('go'), st=document.getElementById('st'), left=document.getElementById('left'), now=document.getElementById('now');
+  function say(t,bad){ st.textContent=t; st.className=bad?'bad':''; }
+  if(T.length<12){ I.forEach(function(i){ i.disabled=true; }); go.disabled=true; document.getElementById('clr').disabled=true; say('This link is missing its code. Ask for the link again.',1); return; }
+  // the screen shows plain letters only: anything else would come out as "?"
+  function clean(s){ return s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'').replace(/  +/g,' ').slice(0,20); }
+  function upd(){ var n=0; I.forEach(function(i){ n+=i.value.length; }); I.forEach(function(i){ var c=i.nextElementSibling; c.textContent=i.value.length+'/20'; c.className='c'+(i.value.length>=20?' full':''); }); var used=I.filter(function(i){ return i.value.trim(); }).length; left.textContent=used+' of 4 lines used'; go.disabled=!used; }
+  I.forEach(function(i,k){
+    i.addEventListener('input',function(){ var v=clean(i.value); if(v!==i.value){ var p=i.selectionStart; i.value=v; try{ i.setSelectionRange(p,p); }catch(e){} } upd(); });
+    i.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ e.preventDefault(); if(I[k+1]){ I[k+1].focus(); } else { go.click(); } }
+      else if(e.key==='Backspace'&&!i.value&&k>0){ e.preventDefault(); I[k-1].focus(); }
+      else if(e.key.length===1&&i.value.length>=20&&i.selectionStart===20&&I[k+1]&&!I[k+1].value){ I[k+1].focus(); }   // full line: carry on on the next one
+    });
+  });
+  document.getElementById('clr').onclick=function(){ I.forEach(function(i){ i.value=''; }); upd(); I[0].focus(); say(''); };
+  go.onclick=function(){
+    var L=I.map(function(i){ return i.value.replace(/\s+$/,''); }).filter(function(s){ return s.trim(); });   // empty lines are skipped on the screen too
+    if(!L.length){ return; }
+    I.forEach(function(i,k){ i.value=L[k]||''; }); upd();
+    go.disabled=true; say('Sending…');
+    fetch('https://ntfy.sh/'+T,{method:'POST',body:L.join('\n'),headers:{'Title':'Van screen'}}).then(function(r){ if(!r.ok){ throw r.status; }
+      say('Sent. It shows on the van screen within about 30 seconds.'); show(L); }).catch(function(){ say('Not sent: no internet, or the link is old. Try again or ask for a new link.',1); }).then(upd);
+  };
+  function show(L){ now.hidden=false; now.innerHTML='Last sent:<br>'; L.forEach(function(s){ var b=document.createElement('b'); b.textContent=s; now.appendChild(b); now.appendChild(document.createElement('br')); }); }
+  // show what was sent last, and start from it
+  fetch('https://ntfy.sh/'+T+'/json?poll=1&since=latest').then(function(r){ return r.text(); }).then(function(t){ var a=t.trim().split('\n').pop(); if(!a){ return; } var j=JSON.parse(a); if(j&&j.message){ var L=j.message.split('\n').map(clean).filter(function(s){ return s.trim(); }).slice(0,4); if(L.length){ show(L); if(!I.some(function(i){ return i.value; })){ I.forEach(function(i,k){ i.value=L[k]||''; }); } upd(); } } }).catch(function(){});
+  upd();
+})();
+</script>
+</body>
+</html>
